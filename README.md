@@ -30,6 +30,7 @@ analytics.
   heatmap, weekday frequency and personal records.
 - **Settings:** system/dark/light theme, kg/lb display, default rest, timer sound/vibration/wake
   lock, JSON backup export/restore, persistent-storage status, delete-all-data, version.
+- **Library import:** merge routines and exercises from a JSON file without touching existing data.
 - **PWA:** manifest, maskable icons, service worker precache and a controlled update prompt that
   never reloads the page during an active workout.
 
@@ -105,18 +106,35 @@ end-to-end tests).
 Application updates are offered through an in-app banner. Press **Update** when you are not in the
 middle of a workout; the page reloads into the new version and local data is preserved.
 
-## Backup and restore
+## Import, backup and restore
 
 Because data is local, back it up regularly — especially before clearing browser data, changing
 phones or reinstalling the app.
+
+### Import routines (non-destructive)
+
+Routines → **Import** (or Settings → **Import routines**) reads a JSON file exported by Workout
+Tracker and **adds** what it contains:
+
+- Routines and exercises whose name does not exist locally are created with fresh identifiers.
+- Items whose name already exists are skipped and left exactly as they are (names are compared
+  case-insensitively); routines pointing at a skipped exercise reuse the local one.
+- Recorded workout sessions in the file are **ignored** — import only brings in routine templates.
+- A preview lists exactly what will be added and skipped, and importing the same file twice is a
+  no-op. Nothing is deleted, so it is safe to use on a device that already has data.
+- Invalid or corrupted files are rejected before anything is written.
+
+CSV import is intentionally not supported; use the JSON format above.
+
+### Export and restore (full backup)
 
 - **Export:** Settings → **Export backup** downloads
   `workout-tracker-backup-YYYY-MM-DD.json`, containing exercises, routines, routine exercises,
   workout sessions, workout exercises, workout sets, settings, the schema version and a timestamp.
 - **Restore:** Settings → **Restore backup**, choose a previously exported file, review the
-  summary and confirm. The import validates the file (structure, types, schema version, references)
-  and replaces all local data atomically; invalid or corrupted files are rejected before anything is
-  deleted.
+  summary and confirm. Restore validates the file (structure, types, schema version, references)
+  and **replaces all local data** atomically; invalid or corrupted files are rejected before
+  anything is deleted.
 
 ## Known browser limitations
 
@@ -136,7 +154,8 @@ phones or reinstalling the app.
 - Unit and integration tests cover analytics calculations, unit conversion, date helpers, the rest
   timer state machine, workout services, routine snapshot behaviour and backup validation/restore.
 - Playwright covers the full routine → workout → history → analytics flow, reload recovery of an
-  active workout/timer, and unit switching.
+  active workout/timer, unit switching, and merging an imported routine file (including invalid
+  files and repeat imports).
 - Tests use isolated databases; no fictional workouts are ever written to a real user database.
 
 ## Project structure and decisions

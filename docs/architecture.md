@@ -93,6 +93,20 @@ Persistence is requested through `navigator.storage.persist()`. Chrome shows no 
 without any visible browser UI, the app always reports the result and re-reads
 `navigator.storage.persisted()` on focus so the status can flip to "Granted" after installation.
 
+### Import versus restore
+
+Two different operations share the same file format:
+
+- **Import** (`services/importLibrary.ts`) merges a library into existing data. It writes inside a
+  single transaction, assigns new identifiers to everything it inserts, maps routine references to
+  either the new exercises or an existing local exercise with the same name, skips any routine or
+  exercise whose name already exists, and ignores recorded sessions. Repeating an import is a no-op,
+  and a failure rolls the whole transaction back.
+- **Restore** (`services/backup.ts`) wipes every table and writes the file verbatim, so it
+  reproduces the exporting device exactly.
+
+Both validate first (`validateBackup`), so malformed files never reach a write.
+
 Export produces a versioned JSON file containing every table plus schema version and timestamp.
 Import validates the structure, enum values, types and cross-table references before a single
 transaction clears and rewrites all tables; a failure rolls the transaction back. Restore and

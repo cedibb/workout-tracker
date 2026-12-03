@@ -40,6 +40,20 @@ export class BackupValidationError extends Error {
   }
 }
 
+/** Reads and validates a user-selected file, with messages safe to show in the UI. */
+export async function readBackupFile(file: File): Promise<BackupFile> {
+  const text = await file.text()
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(text)
+  } catch {
+    throw new BackupValidationError(
+      'This file is not valid JSON. Choose a backup exported by Workout Tracker.',
+    )
+  }
+  return validateBackup(parsed)
+}
+
 export async function exportBackup(): Promise<BackupFile> {
   const [exercises, routines, routineExercises, workoutSessions, workoutExercises, workoutSets, settings] =
     await Promise.all([

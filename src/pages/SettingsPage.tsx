@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { AlertTriangle, Database, Download, HardDrive, Trash2, Upload } from 'lucide-react'
 
 import { PageHeader } from '@/components/layout/PageHeader'
+import { ImportDialog } from '@/components/data/ImportDialog'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
@@ -18,7 +19,7 @@ import {
   clearAllData,
   exportBackup,
   importBackup,
-  validateBackup,
+  readBackupFile,
   type BackupFile,
 } from '@/services/backup'
 import type { ThemePreference, WeightUnit } from '@/types'
@@ -45,6 +46,7 @@ export function SettingsPage() {
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const [pendingImport, setPendingImport] = useState<BackupFile | null>(null)
   const [confirmDeleteAll, setConfirmDeleteAll] = useState(false)
+  const [importOpen, setImportOpen] = useState(false)
   const [status, setStatus] = useState<string | null>(null)
   const [importError, setImportError] = useState<string | null>(null)
   const storage = usePersistentStorage()
@@ -74,14 +76,7 @@ export function SettingsPage() {
     setStatus(null)
     setImportError(null)
     try {
-      const text = await file.text()
-      let parsed: unknown
-      try {
-        parsed = JSON.parse(text)
-      } catch {
-        throw new Error('This file is not valid JSON. Choose a backup exported by Workout Tracker.')
-      }
-      setPendingImport(validateBackup(parsed))
+      setPendingImport(await readBackupFile(file))
     } catch (caught) {
       setImportError(
         caught instanceof BackupValidationError || caught instanceof Error
@@ -183,8 +178,15 @@ export function SettingsPage() {
               <Button block onClick={() => void handleExport()}>
                 <Download size={16} /> Export backup
               </Button>
+              <Button block onClick={() => setImportOpen(true)}>
+                <Upload size={16} /> Import routines
+              </Button>
+              <p className="px-1 text-xs text-muted">
+                Import adds routines from a file and keeps what you already have. Restore below
+                replaces everything instead.
+              </p>
               <Button block onClick={() => fileInputRef.current?.click()}>
-                <Upload size={16} /> Restore backup
+                <Upload size={16} /> Restore backup (replaces data)
               </Button>
               <input
                 ref={fileInputRef}
@@ -300,6 +302,8 @@ export function SettingsPage() {
           </Card>
         </section>
       </div>
+
+      <ImportDialog open={importOpen} onClose={() => setImportOpen(false)} />
 
       <ConfirmDialog
         open={pendingImport !== null}

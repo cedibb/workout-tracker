@@ -1,8 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Archive, ArchiveRestore, Copy, Dumbbell, Plus, Trash2 } from 'lucide-react'
+import { Archive, ArchiveRestore, Copy, Dumbbell, Plus, Trash2, Upload } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
+import { ImportDialog } from '@/components/data/ImportDialog'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -18,6 +19,7 @@ export function RoutinesPage() {
   const routineExercises = useLiveQuery(() => db.routineExercises.toArray(), [])
   const exercises = useLiveQuery(() => db.exercises.toArray(), [])
   const [pendingDelete, setPendingDelete] = useState<Routine | null>(null)
+  const [importOpen, setImportOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const exerciseNames = useMemo(() => {
@@ -29,7 +31,9 @@ export function RoutinesPage() {
   const archived = (routines ?? []).filter((routine) => routine.archived)
 
   const itemsFor = (routineId: string) =>
-    (routineExercises ?? []).filter((item) => item.routineId === routineId)
+    (routineExercises ?? [])
+      .filter((item) => item.routineId === routineId)
+      .sort((a, b) => a.position - b.position)
 
   const renderCard = (routine: Routine, isArchived: boolean) => {
     const items = itemsFor(routine.id)
@@ -98,9 +102,19 @@ export function RoutinesPage() {
       <PageHeader
         title="Routines"
         actions={
-          <Button size="sm" variant="primary" onClick={() => navigate('/routines/new')}>
-            <Plus size={16} /> New
-          </Button>
+          <>
+            <button
+              type="button"
+              onClick={() => setImportOpen(true)}
+              aria-label="Import routines"
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-raised hover:text-content"
+            >
+              <Upload size={17} />
+            </button>
+            <Button size="sm" variant="primary" onClick={() => navigate('/routines/new')}>
+              <Plus size={16} /> New
+            </Button>
+          </>
         }
       />
 
@@ -145,6 +159,8 @@ export function RoutinesPage() {
           </section>
         )}
       </div>
+
+      <ImportDialog open={importOpen} onClose={() => setImportOpen(false)} />
 
       <ConfirmDialog
         open={pendingDelete !== null}
