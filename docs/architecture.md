@@ -88,8 +88,10 @@ server rewrite.
 
 ## Data safety
 
-Persistence is requested through `navigator.storage.persist()`. Chrome shows no prompt and answers
-`true`/`false` based on its own heuristics; Firefox shows a prompt. Because the call can be refused
+Persistence is requested through `navigator.storage.persist()`. Chromium browsers show no prompt and
+answer `true`/`false` from their own heuristics; Firefox shows a prompt; Brave always refuses and
+reports a Chrome user agent, so it is identified through `navigator.brave.isBrave()` and given
+specific guidance instead of a request button that cannot succeed. Because the call can be refused
 without any visible browser UI, the app always reports the result and re-reads
 `navigator.storage.persisted()` on focus so the status can flip to "Granted" after installation.
 

@@ -13,6 +13,7 @@ import { useSettings } from '@/hooks/settingsContext'
 import { usePersistentStorage } from '@/hooks/usePersistentStorage'
 import { APP_VERSION } from '@/lib/constants'
 import { toDayKey } from '@/lib/date'
+import { BROWSER_LABELS, type BrowserKind } from '@/lib/browser'
 import { formatBytes } from '@/lib/storage'
 import {
   BackupValidationError,
@@ -23,6 +24,34 @@ import {
   type BackupFile,
 } from '@/services/backup'
 import type { ThemePreference, WeightUnit } from '@/types'
+
+const DENIED_GUIDANCE: Record<BrowserKind, { summary: string; advice: string }> = {
+  brave: {
+    summary:
+      'Brave refuses persistent storage for privacy, so no prompt ever appears — this is not something a click can fix.',
+    advice:
+      'Your workouts are still saved on this device, but Brave may clear them. Turn off "Forget me when I close this site" for this app, disable clearing site data on exit, and export backups regularly.',
+  },
+  firefox: {
+    summary: 'Firefox declined the request.',
+    advice:
+      'Allow persistent storage when Firefox shows the permission prompt, or review Site Permissions for this page.',
+  },
+  safari: {
+    summary: 'Safari refused persistent storage.',
+    advice:
+      'Safari decides without a prompt; on iOS the API is unavailable. Keep exporting backups to protect your data.',
+  },
+  chromium: {
+    summary: 'The browser declined without showing a prompt.',
+    advice:
+      'Chromium decides silently: it grants when the app is installed, the page is bookmarked, notifications are allowed, or you have used it enough. Try installing the app or bookmarking this page, then request again.',
+  },
+  other: {
+    summary: 'The browser declined the request without a prompt.',
+    advice: 'Check the site settings for storage permissions, and keep exporting backups.',
+  },
+}
 
 const STORAGE_LABELS: Record<ReturnType<typeof usePersistentStorage>['status'], string> = {
   checking: 'Checking…',
@@ -224,7 +253,12 @@ export function SettingsPage() {
               </div>
 
               <p className="mt-1.5 text-xs text-muted">
-                {STORAGE_DESCRIPTIONS[storage.status]}
+                {storage.status === 'best-effort' || storage.status === 'unsupported'
+                  ? STORAGE_DESCRIPTIONS[storage.status].replace(
+                      'This browser',
+                      BROWSER_LABELS[storage.browser],
+                    )
+                  : STORAGE_DESCRIPTIONS[storage.status]}
               </p>
 
               {storage.quota > 0 && (
@@ -238,11 +272,17 @@ export function SettingsPage() {
                   Granted. The browser will keep this data unless you clear it yourself.
                 </p>
               )}
-              {storage.lastResult === 'denied' && (
-                <p className="mt-1.5 text-xs text-warning" role="status">
-                  The browser declined without showing a prompt. Chrome decides silently — install
-                  the app, bookmark this page or allow notifications, then try again.
-                </p>
+              {storage.browser === 'brave' && storage.status !== 'persisted' && (
+                <div className="mt-1.5 space-y-1 text-xs text-warning">
+                  <p>{DENIED_GUIDANCE.brave.summary}</p>
+                  <p className="text-muted">{DENIED_GUIDANCE.brave.advice}</p>
+                </div>
+              )}
+              {storage.lastResult === 'denied' && storage.browser !== 'brave' && (
+                <div className="mt-1.5 space-y-1 text-xs text-warning" role="status">
+                  <p>{DENIED_GUIDANCE[storage.browser].summary}</p>
+                  <p className="text-muted">{DENIED_GUIDANCE[storage.browser].advice}</p>
+                </div>
               )}
               {storage.lastResult === 'unsupported' && (
                 <p className="mt-1.5 text-xs text-warning" role="status">
@@ -250,7 +290,9 @@ export function SettingsPage() {
                 </p>
               )}
 
-              {storage.status !== 'unsupported' && storage.status !== 'persisted' && (
+              {storage.status !== 'unsupported' &&
+                storage.status !== 'persisted' &&
+                storage.browser !== 'brave' && (
                 <Button
                   size="sm"
                   className="mt-2"

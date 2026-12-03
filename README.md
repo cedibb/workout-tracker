@@ -142,10 +142,16 @@ CSV import is intentionally not supported; use the JSON format above.
   page. The rest timer still shows the correct time because it stores an absolute deadline.
 - Screen Wake Lock is not available on iOS Safari; the setting is simply ignored there.
 - Vibration is Android-only.
-- Persistent storage may be denied by the browser. Chrome never shows a prompt: it grants silently
-  when its heuristics are met (app installed, page bookmarked, notifications allowed or high
-  engagement) and refuses otherwise. Settings reports the real outcome, explains a refusal and
-  re-checks the state whenever the app regains focus.
+- Persistent storage may be denied by the browser, and the behaviour differs per engine:
+  - **Brave** always refuses `navigator.storage.persist()` for privacy and shows no prompt. The app
+    detects Brave and says so instead of offering a button that cannot work; disable "Forget me when
+    I close this site" and clearing on exit, and rely on exports.
+  - **Chromium-based browsers** (Chrome, Edge, Opera, Samsung) decide silently from heuristics
+    (installed app, bookmark, notifications, engagement).
+  - **Firefox** shows a permission prompt.
+  - **Safari**, especially on iOS, does not support the API.
+  Settings reports the real outcome for the detected browser and re-checks the state whenever the
+  app regains focus.
 - Private browsing may discard local data when the session ends.
 - The app never syncs between devices. Use export/restore to move data manually.
 

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 
+import { detectBrowser, type BrowserKind } from '@/lib/browser'
 import {
   isPersistent,
   persistenceSupported,
@@ -11,6 +12,7 @@ import {
 export type PersistenceStatus = 'checking' | 'persisted' | 'best-effort' | 'unsupported'
 
 export interface PersistentStorageApi {
+  browser: BrowserKind
   status: PersistenceStatus
   usage: number
   quota: number
@@ -21,6 +23,7 @@ export interface PersistentStorageApi {
 }
 
 export function usePersistentStorage(): PersistentStorageApi {
+  const [browser, setBrowser] = useState<BrowserKind>('other')
   const [status, setStatus] = useState<PersistenceStatus>('checking')
   const [usage, setUsage] = useState(0)
   const [quota, setQuota] = useState(0)
@@ -43,6 +46,7 @@ export function usePersistentStorage(): PersistentStorageApi {
 
   useEffect(() => {
     void refresh()
+    void detectBrowser().then(setBrowser)
   }, [refresh])
 
   useEffect(() => {
@@ -71,5 +75,5 @@ export function usePersistentStorage(): PersistentStorageApi {
     }
   }, [refresh])
 
-  return { status, usage, quota, requesting, lastResult, request, refresh }
+  return { browser, status, usage, quota, requesting, lastResult, request, refresh }
 }
