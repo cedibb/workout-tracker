@@ -55,7 +55,9 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
-        clientsClaim: false,
+        // Claim the first visit immediately so the app is offline-ready at once.
+        // skipWaiting stays false, so updates only activate on explicit consent.
+        clientsClaim: true,
         skipWaiting: false,
       },
     }),

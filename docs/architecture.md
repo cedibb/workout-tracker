@@ -73,8 +73,9 @@ blocked by the browser.
 
 ## PWA update strategy
 
-`registerType: 'prompt'` with `clientsClaim: false`/`skipWaiting: false`. A waiting service worker
-is only activated when the user presses "Update" on the banner. The banner is hidden while a workout
+`registerType: 'prompt'` with `clientsClaim: true`/`skipWaiting: false`. Claiming on activation makes
+the very first visit offline-ready; a waiting service worker is only activated when the user presses
+"Update" on the banner. The banner is hidden while a workout
 is active, and nothing reloads the page automatically mid-workout. Updating the service worker does
 not touch IndexedDB, so workout data survives app updates.
 
