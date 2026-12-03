@@ -27,3 +27,6 @@ dist-ssr
 test-results
 playwright-report
 *.tsbuildinfo
+
+# Personal workout import files (keep local only)
+imports/
