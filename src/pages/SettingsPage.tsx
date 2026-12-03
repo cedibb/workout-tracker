@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { AlertTriangle, Database, Download, HardDrive, Trash2, Upload } from 'lucide-react'
 
 import { PageHeader } from '@/components/layout/PageHeader'
@@ -9,9 +9,10 @@ import { NumberField } from '@/components/ui/NumberField'
 import { SelectField } from '@/components/ui/SelectField'
 import { Toggle } from '@/components/ui/Toggle'
 import { useSettings } from '@/hooks/settingsContext'
+import { usePersistentStorage } from '@/hooks/usePersistentStorage'
 import { APP_VERSION } from '@/lib/constants'
 import { toDayKey } from '@/lib/date'
-import { requestPersistentStorage, storageEstimate } from '@/lib/storage'
+import { formatBytes } from '@/lib/storage'
 import {
   BackupValidationError,
   clearAllData,
@@ -22,6 +23,23 @@ import {
 } from '@/services/backup'
 import type { ThemePreference, WeightUnit } from '@/types'
 
+const STORAGE_LABELS: Record<ReturnType<typeof usePersistentStorage>['status'], string> = {
+  checking: 'Checking…',
+  persisted: 'Granted',
+  'best-effort': 'Best effort',
+  unsupported: 'Unavailable',
+}
+
+const STORAGE_DESCRIPTIONS: Record<ReturnType<typeof usePersistentStorage>['status'], string> = {
+  checking: 'Checking how this browser treats local data.',
+  persisted:
+    'Granted — the browser will not clear this data automatically when storage runs low.',
+  'best-effort':
+    'Not granted yet. Data is saved normally, but the browser may evict it when storage runs low.',
+  unsupported:
+    'This browser has no persistent-storage API. Export backups regularly.',
+}
+
 export function SettingsPage() {
   const { settings, update } = useSettings()
   const fileInputRef = useRef<HTMLInputElement | null>(null)
@@ -29,19 +47,7 @@ export function SettingsPage() {
   const [confirmDeleteAll, setConfirmDeleteAll] = useState(false)
   const [status, setStatus] = useState<string | null>(null)
   const [importError, setImportError] = useState<string | null>(null)
-  const [persisted, setPersisted] = useState<boolean | null>(null)
-  const [estimate, setEstimate] = useState<{ usage: number; quota: number } | null>(null)
-
-  useEffect(() => {
-    void (async () => {
-      try {
-        if (navigator.storage?.persisted) setPersisted(await navigator.storage.persisted())
-      } catch {
-        setPersisted(null)
-      }
-      setEstimate(await storageEstimate())
-    })()
-  }, [])
+  const storage = usePersistentStorage()
 
   const handleExport = async () => {
     setStatus(null)
@@ -199,31 +205,63 @@ export function SettingsPage() {
             </div>
 
             <div className="rounded-xl border border-subtle bg-raised px-3 py-2.5">
-              <div className="flex items-center gap-2 text-sm text-content">
-                <HardDrive size={15} className="text-accent" />
-                Persistent storage
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex items-center gap-2 text-sm text-content">
+                  <HardDrive size={15} className="text-accent" />
+                  Persistent storage
+                </span>
+                <span
+                  className={
+                    storage.status === 'persisted'
+                      ? 'rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-medium text-accent'
+                      : 'rounded-full bg-subtle px-2 py-0.5 text-[10px] font-medium text-muted'
+                  }
+                >
+                  {STORAGE_LABELS[storage.status]}
+                </span>
               </div>
-              <p className="mt-1 text-xs text-muted">
-                {persisted === null
-                  ? 'Status unavailable in this browser.'
-                  : persisted
-                    ? 'Granted — the browser will not clear this data automatically.'
-                    : 'Not granted yet. You can request it below.'}
+
+              <p className="mt-1.5 text-xs text-muted">
+                {STORAGE_DESCRIPTIONS[storage.status]}
               </p>
-              {estimate && (
+
+              {storage.quota > 0 && (
                 <p className="mt-1 text-xs text-muted">
-                  Using {(estimate.usage / 1024 / 1024).toFixed(1)} MB of{' '}
-                  {(estimate.quota / 1024 / 1024).toFixed(0)} MB available.
+                  Using {formatBytes(storage.usage)} of {formatBytes(storage.quota)} available.
                 </p>
               )}
-              {persisted === false && (
+
+              {storage.lastResult === 'granted' && (
+                <p className="mt-1.5 text-xs text-accent" role="status">
+                  Granted. The browser will keep this data unless you clear it yourself.
+                </p>
+              )}
+              {storage.lastResult === 'denied' && (
+                <p className="mt-1.5 text-xs text-warning" role="status">
+                  The browser declined without showing a prompt. Chrome decides silently — install
+                  the app, bookmark this page or allow notifications, then try again.
+                </p>
+              )}
+              {storage.lastResult === 'unsupported' && (
+                <p className="mt-1.5 text-xs text-warning" role="status">
+                  This browser does not support persistent storage. Export backups regularly.
+                </p>
+              )}
+
+              {storage.status !== 'unsupported' && storage.status !== 'persisted' && (
                 <Button
                   size="sm"
                   className="mt-2"
-                  onClick={async () => setPersisted(await requestPersistentStorage())}
+                  disabled={storage.requesting || storage.status === 'checking'}
+                  onClick={() => void storage.request()}
                 >
-                  Request persistent storage
+                  {storage.requesting ? 'Requesting…' : 'Request persistent storage'}
                 </Button>
+              )}
+              {storage.status === 'persisted' && (
+                <p className="mt-1.5 text-xs text-muted">
+                  Nothing to do — this device already keeps the data.
+                </p>
               )}
             </div>
 

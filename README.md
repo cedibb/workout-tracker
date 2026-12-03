@@ -124,8 +124,10 @@ phones or reinstalling the app.
   page. The rest timer still shows the correct time because it stores an absolute deadline.
 - Screen Wake Lock is not available on iOS Safari; the setting is simply ignored there.
 - Vibration is Android-only.
-- Persistent storage may be denied by the browser; Settings shows the current status and allows
-  requesting it.
+- Persistent storage may be denied by the browser. Chrome never shows a prompt: it grants silently
+  when its heuristics are met (app installed, page bookmarked, notifications allowed or high
+  engagement) and refuses otherwise. Settings reports the real outcome, explains a refusal and
+  re-checks the state whenever the app regains focus.
 - Private browsing may discard local data when the session ends.
 - The app never syncs between devices. Use export/restore to move data manually.
 

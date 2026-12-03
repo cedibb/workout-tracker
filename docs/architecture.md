@@ -88,6 +88,11 @@ server rewrite.
 
 ## Data safety
 
+Persistence is requested through `navigator.storage.persist()`. Chrome shows no prompt and answers
+`true`/`false` based on its own heuristics; Firefox shows a prompt. Because the call can be refused
+without any visible browser UI, the app always reports the result and re-reads
+`navigator.storage.persisted()` on focus so the status can flip to "Granted" after installation.
+
 Export produces a versioned JSON file containing every table plus schema version and timestamp.
 Import validates the structure, enum values, types and cross-table references before a single
 transaction clears and rewrites all tables; a failure rolls the transaction back. Restore and
